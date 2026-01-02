@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  api:
+    container_name: jobsapp
+    image: jobsapp
+    build:
+      context: .
+      dockerfile: Dockerfile
+    networks:
+      - jobsapp-network
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: Jobs
+    ports:
+      - '3000:3000'
+    volumes:
+      - /usr/src/app
+      - /usr/src/app/node_modules
+    depends_on:
+      - db
+      - redis
+
+  redis:
+    container_name: caching
+    image: redis:latest
+    command: redis-server --appendonly yes
+    networks:
+      - jobsapp-network
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  db:
+    container_name: database
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: Jobs
+    networks:
+      - jobsapp-network
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis-data:
+networks:
+  jobsapp-network: # Define the custom network
+    driver: bridge
